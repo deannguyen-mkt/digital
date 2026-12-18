@@ -144,11 +144,8 @@ img{display:block}
 .atitle{position:absolute;left:var(--pad);right:var(--pad);top:74cqh;color:var(--soft);min-height:1.4em}
 
 /* tasks: waffle */
-.waffle{position:absolute;left:var(--pad);right:var(--pad);top:13cqh;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:max(2px,.35cqw)}
-.waffle s{aspect-ratio:1;border-radius:50%;background:var(--c);opacity:0;transition:opacity .3s,transform .3s}
-.scene.on .waffle s{animation:pop .4s var(--ease) forwards;animation-delay:calc(var(--d)*1ms)}
-@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
-.waffle.focus s:not(.hl){opacity:.14!important;animation:none}
+/* one canvas, drawn by JS (see "waffle"): 922 separate animated elements were too heavy */
+.waffle{position:absolute;left:var(--pad);top:13cqh;display:block;width:calc(100% - 2*var(--pad))}
 .legend{position:absolute;left:var(--pad);right:var(--pad);display:flex;flex-wrap:wrap;gap:.6em 1.6em;list-style:none}
 .legend li{display:flex;gap:.6em;align-items:center;cursor:default}
 .legend li::before{content:"";width:.9em;aspect-ratio:1;border-radius:50%;background:var(--c)}
@@ -320,12 +317,10 @@ function articlesScene(){
   return `<div class="arows" aria-label="68 articles published on niteco.com in 2026">${rows}</div><p class="atitle mono" aria-hidden="true"></p>`
    + cap([[A.length,'articles on niteco.com']]);
 }
+const PAL = ['var(--rust)','var(--deep)','var(--ochre)','var(--sage)','var(--clay)','var(--ink)'];
 function tasksScene(){
-  const pal=['var(--rust)','var(--deep)','var(--ochre)','var(--sage)','var(--clay)','var(--ink)'];
-  let cells='', k=0;
-  DATA.tasksByCat.forEach(([c,n],ci)=>{ for(let j=0;j<n;j++,k++) cells+=`<s data-c="${ci}" style="--c:${pal[ci]};--d:${200+Math.floor(k/3)}"></s>`; });
-  const legend = DATA.tasksByCat.map(([c,n],ci)=>`<li class="mono rise" data-c="${ci}" style="--c:${pal[ci]};--d:${500+ci*60}">${c} ${n}</li>`).join('');
-  return `<div class="waffle" style="--cols:41" aria-label="922 completed tasks by category">${cells}</div><ul class="legend">${legend}</ul>`
+  const legend = DATA.tasksByCat.map(([c,n],ci)=>`<li class="mono rise" data-c="${ci}" style="--c:${PAL[ci]};--d:${500+ci*60}">${c} ${n}</li>`).join('');
+  return `<canvas class="waffle" role="img" aria-label="${DATA.tasks} completed tasks by category"></canvas><ul class="legend">${legend}</ul>`
    + cap([[DATA.tasks,'tasks completed in Optimizely CMP'],[DATA.campaigns,'campaigns','med']]);
 }
 function awardsScene(){
@@ -417,13 +412,46 @@ function hydrate(sc){
 }
 let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>walls.forEach(w=>w._build&&w._build()),200); });
 
-/* waffle legend sits under the grid */
+/* ---- waffle: one dot per completed task, coloured by category, drawn on a single canvas.
+   Dots pop in as a diagonal wave each time the scene opens; hovering a legend item dims the other categories. ---- */
 const waffle = stage.querySelector('.waffle'), legend = stage.querySelector('.legend');
+const W = { cols:41, cells:[], focus:-1, dim:[], t0:0, raf:0, size:0, gap:0, dpr:1 };
+DATA.tasksByCat.forEach(([c,n],ci)=>{ for(let j=0;j<n;j++) W.cells.push(ci); });
+W.dim = DATA.tasksByCat.map(()=>1);
+const cssColor = v => getComputedStyle(document.documentElement).getPropertyValue(v.slice(4,-1)).trim();
+function sizeWaffle(){
+  const w = waffle.clientWidth || 1, rows = Math.ceil(W.cells.length / W.cols);
+  W.gap = Math.max(2, w * .0045); W.size = (w - W.gap*(W.cols-1)) / W.cols;
+  const h = rows*W.size + (rows-1)*W.gap;
+  W.dpr = Math.min(2, devicePixelRatio || 1);
+  waffle.width = Math.round(w*W.dpr); waffle.height = Math.round(h*W.dpr); waffle.style.height = h + 'px';
+  W.colors = PAL.map(cssColor);
+}
+function drawWaffle(now){
+  const ctx = waffle.getContext('2d'), t = still ? 1e9 : now - W.t0, r = W.size/2;
+  ctx.setTransform(W.dpr,0,0,W.dpr,0,0); ctx.clearRect(0,0,waffle.width,waffle.height);
+  let busy = false;
+  /* category dimming eases towards its target */
+  W.dim = W.dim.map((d,ci)=>{ const to = W.focus<0 || W.focus===ci ? 1 : .14, nd = d + (to-d)*.25; if(Math.abs(to-nd) > .01) busy = true; return Math.abs(to-nd) > .01 ? nd : to; });
+  W.cells.forEach((ci,k)=>{
+    const col = k % W.cols, row = (k / W.cols) | 0;
+    const p = Math.min(1, Math.max(0, (t - 120 - (col + row) * 9) / 320));  /* diagonal wave, ~0.9s total */
+    if(p < 1) busy = true; if(p <= 0) return;
+    const e = 1 - Math.pow(1-p, 3);                                          /* ease-out */
+    ctx.globalAlpha = e * W.dim[ci]; ctx.fillStyle = W.colors[ci];
+    ctx.beginPath(); ctx.arc(col*(W.size+W.gap)+r, row*(W.size+W.gap)+r, r*(.25+.75*e), 0, 6.2832); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  W.raf = busy && waffle.closest('.scene').classList.contains('on') ? requestAnimationFrame(drawWaffle) : 0;
+}
+const kickWaffle = () => { if(!W.raf) W.raf = requestAnimationFrame(drawWaffle); };
+function playWaffle(){ sizeWaffle(); W.t0 = performance.now(); cancelAnimationFrame(W.raf); W.raf = 0; kickWaffle(); }
 const placeLegend = () => { legend.style.top = (waffle.offsetTop + waffle.offsetHeight + 18) + 'px'; };
 legend.querySelectorAll('li').forEach(li=>{
-  li.onmouseenter=()=>{waffle.classList.add('focus');waffle.querySelectorAll(`s[data-c="${li.dataset.c}"]`).forEach(s=>s.classList.add('hl'));};
-  li.onmouseleave=()=>{waffle.classList.remove('focus');waffle.querySelectorAll('s.hl').forEach(s=>s.classList.remove('hl'));};
+  li.onmouseenter=()=>{ W.focus = +li.dataset.c; kickWaffle(); };
+  li.onmouseleave=()=>{ W.focus = -1; kickWaffle(); };
 });
+addEventListener('resize',()=>{ if(waffle.closest('.scene').classList.contains('on')){ sizeWaffle(); placeLegend(); kickWaffle(); } });
 
 /* article wall: hover shows the title under the wall */
 const awall = stage.querySelector('.arows'), atitle = stage.querySelector('.atitle');
@@ -448,6 +476,8 @@ stage.querySelectorAll('.snd').forEach(b=>b.addEventListener('click',()=>{
   v.muted = !on; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Sound off' : 'Sound on';
   if(on) v.play().catch(()=>{});
 }));
+/* click the video itself to play or pause (also a fallback if the browser blocks autoplay) */
+stage.querySelectorAll('.play video').forEach(v=>{ v.style.cursor = 'pointer'; v.addEventListener('click',()=>{ v.paused ? v.play().catch(()=>{}) : v.pause(); }); });
 
 /* ---- marquees: lanes drift up/down, article rows drift sideways; never pause on hover, drag to scrub and fling ---- */
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width:640px)');
@@ -490,16 +520,20 @@ function draggable(box, sel, axis){
     const at = ev => axis==='y' ? ev.clientY : ev.clientX;
     m.drag = {p:at(e), t:e.timeStamp, v:0}; m.fling = 0;
     box.setPointerCapture(e.pointerId); box.classList.add('dragging');
+    /* each drag keeps its own state, so a missed pointerup can never leave a listener reading a cleared drag */
+    const drag = m.drag, evs = ['pointerup','pointercancel','lostpointercapture'];
     const move = ev => {
-      const p = at(ev), d = p - m.drag.p, dt = Math.max(8, ev.timeStamp - m.drag.t);
-      m.pos += d; m.drag.v = .75 * (d / dt * 1000) + .25 * m.drag.v; m.drag.p = p; m.drag.t = ev.timeStamp;
+      if(m.drag !== drag) return;
+      const p = at(ev), d = p - drag.p, dt = Math.max(8, ev.timeStamp - drag.t);
+      m.pos += d; drag.v = .75 * (d / dt * 1000) + .25 * drag.v; drag.p = p; drag.t = ev.timeStamp;
     };
     const up = ev => {
-      m.fling = ev.timeStamp - m.drag.t > 90 ? 0 : Math.max(-2500, Math.min(2500, m.drag.v));
+      box.removeEventListener('pointermove', move); evs.forEach(n=>box.removeEventListener(n, up));
+      if(m.drag !== drag) return;
+      m.fling = ev.timeStamp - drag.t > 90 ? 0 : Math.max(-2500, Math.min(2500, drag.v));
       m.drag = null; box.classList.remove('dragging');
-      box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up);
     };
-    box.addEventListener('pointermove', move); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    box.addEventListener('pointermove', move); evs.forEach(n=>box.addEventListener(n, up));
   });
 }
 stage.querySelectorAll('.lanes').forEach(b=>draggable(b, '.lane', 'y'));
@@ -513,12 +547,21 @@ function show(i){
   for(const m of ['h','p']) scenes[m].forEach((s,k)=>s.classList.toggle('on', m===mode && k===i));
   btns[mode].forEach((b,k)=>b.setAttribute('aria-current', k===i));
   const sc = scenes[mode][i];
-  /* only the visible scene's videos play; leaving a scene also turns its sound off */
+  /* only the visible scene's videos play; leaving a scene also turns its sound off.
+     Safari refuses play() on media that is not yet visible (the scene is still fading in), so the
+     video is also marked autoplay while its scene is on (WebKit starts it once it shows) and play()
+     is retried after the fade. */
   stage.querySelectorAll('video').forEach(v=>{
-    if(sc.contains(v) && !still) v.play().catch(()=>{});
-    else if(!v.paused){ v.pause(); v.muted = true; const s = v.parentNode.querySelector('.snd'); if(s){ s.setAttribute('aria-pressed', false); s.textContent = 'Sound on'; } }
+    if(sc.contains(v) && !still){
+      v.autoplay = true; v.muted = v.muted;
+      const go = () => { if(sc.classList.contains('on') && v.paused) v.play().catch(()=>{}); };
+      go(); setTimeout(go, 900); setTimeout(go, 2000);
+    } else {
+      v.autoplay = false;
+      if(!v.paused){ v.pause(); v.muted = true; const s = v.parentNode.querySelector('.snd'); if(s){ s.setAttribute('aria-pressed', false); s.textContent = 'Sound on'; } }
+    }
   });
-  if(sc.contains(waffle)) requestAnimationFrame(placeLegend);
+  if(sc.contains(waffle)) requestAnimationFrame(()=>{ playWaffle(); placeLegend(); });
   clearInterval(atimer);
   if(sc===aw && !still) atimer = setInterval(()=>{ if(!ahover) award((ak+1)%DATA.awards.length); }, 3200);
 }
@@ -542,7 +585,6 @@ for(const m of ['h','p']) btns[m].forEach((b,i)=>{
   });
   b.addEventListener('mouseleave', disarm);
 });
-addEventListener('resize',placeLegend);
 setMode(mode, Math.min(Math.max(+(Q.get('i') ?? 0),0), MODES[mode].length-1));
 /* warm the other scenes one by one once the first view has loaded (all at once for screenshot renders) */
 const queue = [...scenes[mode], ...scenes[mode==='h'?'p':'h']];
