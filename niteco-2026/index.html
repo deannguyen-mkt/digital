@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niteco Marketing 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight&family=Instrument+Serif:ital@0;1&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F1EEE7; --sky:#B9DCF2; --ink:#2A1E17; --mute:#4E6B7E; --soft:#6E6259;
+  --rust:#B5482A; --ochre:#D99A1E; --deep:#2F6A93; --sage:#6F8C5F; --clay:#C9A28A;
+  --sans:"Inter Tight",Arial,sans-serif; --serif:"Instrument Serif",Georgia,serif; --mono:"DM Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.7,.1,1); --pad:clamp(20px,2.4vw,48px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+img{display:block}
+.grain::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:multiply;z-index:8;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.mono{font-family:var(--mono);font-size:clamp(11px,.72vw,14px);letter-spacing:.06em;text-transform:uppercase}
+
+/* ---------- frame ---------- */
+.page{display:grid;grid-template-columns:44fr 56fr;height:100vh;height:100dvh}
+.stage{position:relative;overflow:hidden;container-type:size;background:var(--paper)}
+.index{position:relative;background:transparent;border-left:1px solid rgba(42,30,23,.16);display:grid;grid-template-rows:auto 1fr;padding:clamp(18px,2.4vh,32px) clamp(24px,3vw,64px) clamp(10px,1.6vh,24px)}
+.index header{display:flex;flex-wrap:wrap;gap:.6em 1.6em;justify-content:space-between;align-items:baseline;color:var(--ink)}
+.modes{display:flex;gap:1.6em}
+.mode{all:unset;cursor:pointer;color:var(--mute);border-bottom:1px solid transparent;padding-bottom:.15em}
+.mode[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+.mode:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* ---------- index rows ---------- */
+.rows{display:grid;grid-template-rows:repeat(5,1fr);list-style:none;margin-top:clamp(6px,1vh,16px)}
+.rows[hidden]{display:none}
+.rows li{border-top:1px solid rgba(42,30,23,.22);display:flex}
+.rows li:last-child{border-bottom:1px solid rgba(42,30,23,.22)}
+.row{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:flex-end;gap:.12em;
+  font-family:var(--sans);font-size:min(11.4vh,6.6vw);line-height:1;letter-spacing:-.045em;color:var(--mute);
+  transition:color .5s var(--ease),transform .6s var(--ease)}
+#rows-p .row{font-size:min(10vh,4.9vw)}
+.row .n{font-family:var(--serif);font-size:.46em;letter-spacing:0;align-self:flex-start;margin-top:.32em}
+.row:hover,.row:focus-visible{color:#34515F}
+.row[aria-current="true"]{color:var(--ink);transform:translateX(-.18em)}
+.row:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.av{height:.62em;width:.62em;flex:none;border-radius:50%;object-fit:cover;margin-right:.22em;align-self:center;filter:grayscale(1);opacity:.5;transform:scale(.86);transition:filter .5s,opacity .5s,transform .6s var(--ease)}
+.row:hover .av{opacity:.8}
+.row[aria-current="true"] .av{filter:none;opacity:1;transform:none}
+
+/* ---------- scenes ---------- */
+.scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s var(--ease),visibility 0s .7s}
+.scene.on{opacity:1;visibility:visible;transition:opacity .7s var(--ease)}
+.cap{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(18px,3vh,40px);display:flex;gap:clamp(20px,4cqw,64px);align-items:flex-end;z-index:5}
+.cap div{display:flex;flex-direction:column;gap:.5em}
+.cap .big{font-family:var(--serif);font-size:min(13cqh,15cqw);line-height:.86;letter-spacing:-.01em}
+.cap .med{font-family:var(--serif);font-size:min(6.5cqh,8cqw);line-height:.9}
+.cap .mono{color:var(--soft)}
+.cap .list{gap:.35em;margin-left:auto;text-align:right}
+.cap .list span{color:var(--ink)}
+.scene .rise{opacity:0;transform:translateY(24px)}
+.scene.on .rise{animation:rise .9s var(--ease) forwards;animation-delay:calc(var(--d,0)*1ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* liquid glass fades over scrolling content */
+.glass{position:absolute;left:-40px;right:-40px;z-index:4;pointer-events:none;
+  -webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7)}
+.glass.t{top:-40px;height:calc(6cqh + 40px);background:linear-gradient(180deg,rgba(241,238,231,.94) 0,rgba(241,238,231,.55) 55%,rgba(241,238,231,0));
+  -webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent)}
+.glass.b{bottom:-40px;height:calc(26cqh + 40px);background:linear-gradient(0deg,rgba(241,238,231,.97) 0,rgba(241,238,231,.95) 62%,rgba(241,238,231,0));
+  -webkit-mask-image:linear-gradient(0deg,#000 72%,transparent);mask-image:linear-gradient(0deg,#000 72%,transparent)}
+
+/* lanes: endless vertical marquee */
+.lanes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:var(--g);padding:0 var(--pad);--g:1.6cqw}
+.lane{display:flex;flex-direction:column;will-change:transform;animation:up var(--dur,60s) linear infinite;animation-delay:var(--off,0s)}
+.lane.down{animation-direction:reverse}
+.lane>*{margin-bottom:var(--g)}
+@keyframes up{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+.scene:not(.on) .lane{animation-play-state:paused}
+.lanes:hover .lane{animation-play-state:paused}
+
+/* posts feed */
+.post{background:rgba(255,255,255,.78);border:1px solid rgba(42,30,23,.12);border-radius:14px;overflow:hidden;box-shadow:0 22px 34px -26px rgba(42,30,23,.5);font-size:max(12px,1.55cqw);color:var(--ink);text-decoration:none;display:block}
+.post header{display:flex;align-items:center;gap:.6em;padding:.75em .85em}
+.post header svg{width:1.5em;height:1.5em;flex:none}
+.post header .mono{font-size:.78em;color:var(--soft)}
+.post img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.post p{padding:.75em .85em .3em;line-height:1.25}
+.post footer{display:flex;align-items:center;gap:1.1em;padding:.35em .85em .85em;color:var(--soft)}
+.post footer .mono{font-size:.74em}
+.post footer span{display:flex;align-items:center;gap:.4em}
+.post footer svg{width:1.25em;height:1.25em}
+.post:hover{border-color:rgba(42,30,23,.4)}
+
+/* people wall */
+.wall img{width:100%;height:auto;border-radius:6px;box-shadow:0 18px 30px -24px rgba(42,30,23,.55)}
+
+/* events: highlights grid + city list */
+.hl{position:absolute;left:var(--pad);right:var(--pad);top:8cqh;height:47cqh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1cqw}
+.hl figure{position:relative;overflow:hidden;border-radius:4px;background:#ddd}
+.hl img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
+.hl figure:hover img{transform:scale(1.05)}
+.hl figcaption{position:absolute;left:0;right:0;bottom:0;padding:3em .9em .8em;background:linear-gradient(transparent,rgba(20,14,10,.84));color:#FBF6EC;display:flex;flex-direction:column;gap:.25em}
+.hl figcaption .mono{color:#FBF6EC}
+.hl figcaption span:last-child{font-family:var(--serif);font-size:min(4.2cqh,5cqw);line-height:1}
+.cities{position:absolute;left:43%;right:var(--pad);top:59cqh;bottom:clamp(18px,3vh,40px);list-style:none;display:flex;flex-direction:column;justify-content:flex-end;gap:.5em}
+.cities li{display:grid;grid-template-columns:6.6em 1fr;gap:.8em;align-items:baseline;border-top:1px solid rgba(42,30,23,.18);padding-top:.4em}
+.cities li>span:first-child{font-size:max(13px,1.75cqw);letter-spacing:-.02em}
+.cities .mono{color:var(--soft);font-size:clamp(10px,.62vw,12px);line-height:1.45}
+.cap.left{right:60%}
+
+/* articles: thumbnail wall */
+.arows{position:absolute;left:0;right:0;top:4cqh;height:68cqh;display:grid;grid-template-rows:repeat(5,1fr);gap:1.4cqh;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.arow{min-height:0;overflow:visible;opacity:0}
+.scene.on .arow{animation:rise .8s var(--ease) forwards;animation-delay:calc(var(--d)*1ms)}
+.track{display:flex;height:100%;width:max-content;animation:side var(--dur,90s) linear infinite}
+.arow.rev .track{animation-direction:reverse}
+.track img{height:100%;width:auto;aspect-ratio:2/1;object-fit:cover;border-radius:4px;margin-right:1.4cqh;transition:transform .35s var(--ease),box-shadow .35s}
+.track img:hover{transform:scale(1.06);box-shadow:0 16px 30px -14px rgba(42,30,23,.55)}
+.arow:hover .track{animation-play-state:paused}
+.scene:not(.on) .track{animation-play-state:paused}
+@keyframes side{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.atitle{position:absolute;left:var(--pad);right:var(--pad);top:74cqh;color:var(--soft);min-height:1.4em}
+.still .track{animation:none!important}
+
+/* tasks: waffle */
+.waffle{position:absolute;left:var(--pad);right:var(--pad);top:13cqh;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:max(2px,.35cqw)}
+.waffle s{aspect-ratio:1;border-radius:50%;background:var(--c);opacity:0;transition:opacity .3s,transform .3s}
+.scene.on .waffle s{animation:pop .4s var(--ease) forwards;animation-delay:calc(var(--d)*1ms)}
+@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.waffle.focus s:not(.hl){opacity:.14!important;animation:none}
+.legend{position:absolute;left:var(--pad);right:var(--pad);display:flex;flex-wrap:wrap;gap:.6em 1.6em;list-style:none}
+.legend li{display:flex;gap:.6em;align-items:center;cursor:default}
+.legend li::before{content:"";width:.9em;aspect-ratio:1;border-radius:50%;background:var(--c)}
+
+/* awards: hero + strip */
+.hero{position:absolute;left:var(--pad);right:var(--pad);top:8cqh;height:48cqh}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(.97);transition:opacity .6s var(--ease),transform .8s var(--ease);filter:drop-shadow(0 22px 26px rgba(42,30,23,.28))}
+.hero img.on{opacity:1;transform:none}
+.ainfo{position:absolute;left:var(--pad);right:var(--pad);top:59cqh;display:none;flex-direction:column;gap:.6em}
+.ainfo.on{display:flex}
+.ainfo strong{font-family:var(--serif);font-size:min(6cqh,7cqw);line-height:.95;letter-spacing:-.01em}
+.ainfo .mono{color:var(--soft)}
+.stats{display:flex;gap:clamp(14px,3cqw,40px);margin-top:.4em}
+.stats div{display:flex;flex-direction:column;gap:.2em}
+.stats b{font-family:var(--serif);font-size:min(5cqh,6cqw);line-height:.9}
+.strip{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(18px,3vh,40px);display:grid;grid-template-columns:repeat(8,1fr);gap:.8cqw}
+.strip button{all:unset;cursor:pointer;height:min(9cqh,11cqw);border-radius:3px;overflow:hidden;opacity:.55;transition:opacity .3s,transform .3s;outline-offset:3px}
+.strip button img{width:100%;height:100%;object-fit:cover}
+.strip button[aria-current="true"]{opacity:1;outline:2px solid var(--ink)}
+.strip button:hover,.strip button:focus-visible{opacity:1;transform:translateY(-3px)}
+
+/* still frame for screenshots */
+.still *,.still *::before{animation-duration:1ms!important;animation-delay:0ms!important;transition:none!important}
+.still .lane{animation:none!important}
+
+/* ---------- portrait poster + tablets ---------- */
+@media (max-aspect-ratio:9/10){
+  .page{grid-template-columns:1fr;grid-template-rows:56fr 44fr}
+  .row{font-size:min(6vh,9.6vw)}
+  #rows-p .row{font-size:min(5.6vh,7.6vw)}
+  .index{border-left:0;border-top:1px solid rgba(42,30,23,.16)}
+  .feed{padding:0 16cqw}
+  .hl{height:41cqh}
+  .cities{top:52cqh;gap:.3em}
+  .cities li{padding-top:.3em}
+}
+/* ---------- phones: stacked, scroll allowed ---------- */
+@media (max-width:640px){
+  body{overflow:auto}
+  .page{height:auto;grid-template-rows:auto auto}
+  .stage{height:86svh}
+  .index{min-height:60vh}
+  .row,#rows-p .row{font-size:10vw;padding:.14em 0}
+  .rows li{min-height:15vw}
+  .feed{padding:0 var(--pad)}
+  .hl{height:34cqh}
+  .cities{left:var(--pad);top:44cqh;bottom:auto;justify-content:flex-start;gap:.3em}
+  .cap.left{right:var(--pad)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}
+  .lane,.track{animation:none!important}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="stage grain" id="stage" aria-live="polite">
+  </section>
+  <nav class="index grain" aria-label="2026 highlights">
+    <header class="mono">
+      <div class="modes"><button class="mode mono" data-m="p" aria-pressed="true">People</button><button class="mode mono" data-m="h" aria-pressed="false">Highlights</button></div>
+      <span>Niteco Marketing 2026 snapshot</span>
+    </header>
+    <ul class="rows" id="rows-p"></ul>
+    <ul class="rows" id="rows-h" hidden></ul>
+  </nav>
+</main>
+
+<script>
+/* Every number below comes from data/*.json (sources in docs/sources.md). */
+const DATA = {
+  impressions: 523681, followersGained: 2767, posts: 205,
+  tasks: 922, campaigns: 136,
+  tasksByCat: [["Events",253],["Social",242],["Content",127],["Brand and sales",127],["Campaigns",126],["Website",47]],
+  /* events.json (confirmed only) + internal-events.json */
+  events: 15, eventCities: 8,
+  highlights: [
+    ["events/opticon-ny.jpg","New York","Sep","Opticon New York"],
+    ["events/opticon-london.jpg","London","Oct","Opticon London"],
+    ["post-08.jpg","Sydney","Aug","Digital Summit"],
+    ["events/muine.jpg","Mui Ne","Dec","16th Anniversary"]
+  ],
+  cities: [
+    ["London","Partner Kickoff, Cloudflare Connect, Opal AI Masterclass, Opticon London"],
+    ["Sydney","Partner Kickoff, Digital Summit"],
+    ["Stockholm","Partner Kickoff, Partner Close-Up"],
+    ["New York","Opticon New York"],
+    ["Chicago","Partner Kickoff"],
+    ["Amsterdam","GTM Bootcamp"],
+    ["Copenhagen","Hackathon and Dev Meetup"],
+    ["Melbourne","AI-ccelerate Opal Workshop"],
+    ["Internal","Sales & Management Conference, 16th Anniversary in Mui Ne"]
+  ],
+  /* linkedin.json top_posts + facebook.json posts: [platform, file, title, reactions, comments, shares] */
+  feed: [
+    ["li","post-01.jpg","Executive dinner, Sydney",53,7,2],
+    ["fb","fb/fb01.jpg","Best Workplace, Best Team photo contest",737,2,65],
+    ["li","post-02.jpg","Tiger Tribe Playlab Innovation Challenge",94,0,5],
+    ["li","post-07.jpg","Opticon New York",86,2,4],
+    ["fb","fb/fb02.jpg","COO Peter Hu Andersen checks in at the new office walls",57,8,2],
+    ["li","post-05.jpg","Optimizely Partner Forum and OMVP Summit, New York",73,1,4],
+    ["li","post-08.jpg","Optimizely Digital Summit, Sydney",72,3,5],
+    ["fb","fb/fb03.jpg","Nitecan Stories: the work behind the scenes",51,15,2],
+    ["li","post-09.jpg","Optimizely GTM Bootcamp, Amsterdam",72,2,2],
+    ["li","post-06.jpg","Briscoe Group visits Niteco Hanoi",66,0,1],
+    ["fb","fb/fb04.jpg","Halloween at Niteco",49,6,1],
+    ["li","post-10.jpg","Optimizely Partner Award winners, Sydney",47,2,1],
+    ["li","post-04.jpg","Fieldfisher x Niteco partnership",43,0,3],
+    ["fb","fb/fb06.jpg","Nitecan Stories: Ekiden runners",45,8,1],
+    ["li","post-03.jpg","Optimizely Onboarding Specialist for Experimentation",39,0,5],
+    ["fb","fb/fb05.jpg","16th Anniversary, Shape the Shift: team building in Mui Ne",41,1,2]
+  ],
+  /* articles-2026.json, oldest first: [file, title, month] */
+  articles: __ARTICLES__,
+  /* awards.json */
+  awards: [
+    {img:"awards/rising-star-tue-linh.jpg", t:"Rising Star", by:"Niteco internal awards", who:"Elias Nguyen (Nguyen Tue Linh), Multimedia Designer"},
+    {img:"awards/ownership-excellence-electrolux.jpg", t:"Ownership Excellence Award", by:"Niteco 16th Project Awards", who:"Electrolux APAC EDM team",
+      stats:[["+56%","welcome-email revenue"],["+26%","email-credited sales"],["16%","fewer emails sent"],["78%","of email sales automated"]]},
+    {img:"awards/uk-business-tech.jpg", t:"Digital Agency of the Year", by:"UK Business Tech Awards 2026"},
+    {img:"awards/gptw-sea-tech.jpg", t:"Top 10 Best Workplaces in Technology", by:"Great Place To Work, Southeast Asia 2026"},
+    {img:"awards/opal-hackathon-2nd.jpg", t:"2nd place, Opal Hackathon", by:"Optimizely, Copenhagen"},
+    {img:"awards/global-agency.jpg", t:"Innovative Agency of the Year", by:"Global Agency Awards 2026"},
+    {img:"awards/european-agency.jpg", t:"Innovative Agency of the Year", by:"European Agency Awards 2026"},
+    {img:"awards/ai-innovator-apj.jpg", t:"AI Innovator Partner of the Year, APJ", by:"Optimizely Partner Kickoff 2026"}
+  ],
+  /* people.json: Optimizely CMP, tasks created in 2026 */
+  people: [
+    {name:"Trang Le", tasks:287, steps:515, camps:[["B2B social plan",77],["Case studies",18],["Digital Summit AU",18]],
+      work:["trang-2390","trang-2361","trang-2388","trang-2358","trang-2387","trang-2357","trang-2386","trang-2355","trang-2356","trang-2354","trang-2395","trang-2350"]},
+    {name:"Hannah Nguyen", tasks:177, steps:520, camps:[["EB social plan and events",49],["Best Workplaces 2026",22],["16th Anniversary",11]],
+      work:["hannah-2314","hannah-2406","hannah-2307","hannah-2335","hannah-2304","hannah-2343","hannah-2328","hannah-2394","hannah-2340","hannah-2339","hannah-2341","hannah-2313"]},
+    {name:"Elias Nguyen", tasks:286, steps:339, camps:[["B2B social plan",35],["Sales support",20],["Opticon London",16]],
+      work:["elias-2352","elias-2346","elias-2384","elias-2329","elias-2395","elias-2390","elias-2388","elias-2387","elias-2386","elias-2356","elias-2354","elias-2350"]},
+    {name:"Liam Do", tasks:13, steps:14, camps:[["Videos",8],["B2B social plan",4]],
+      work:["liam-1963","liam-2283"]},
+    {name:"Van Nguyen", tasks:93, steps:164, camps:[["Sales support",9],["Update pages content",7],["UK Optimizely Upgrade",7]],
+      work:["van-1696","van-1534","van-1851","van-1627","van-958","van-1694","van-1613","van-588","van-1486","van-519"]}
+  ]
+};
+const fmt = n => n.toLocaleString('en-US');
+const Q = new URLSearchParams(location.search);
+const still = Q.has('still');
+if(still) document.documentElement.classList.add('still');
+if(Q.get('h')) document.querySelector('.page').style.height = Q.get('h')+'px'; /* fixed height for poster renders */
+if(Q.get('pt')) document.body.style.paddingTop = Q.get('pt')+'px';
+const stage = document.getElementById('stage');
+const cap = (items, cls='') => `<div class="cap ${cls}">${items.map(([v,l,c='big'],k)=>`<div class="rise" style="--d:${300+k*120}"><span class="${c}">${v}</span><span class="mono">${l}</span></div>`).join('')}</div>`;
+const glass = `<div class="glass t" aria-hidden="true"></div><div class="glass b" aria-hidden="true"></div>`;
+const lanesOf = (items, n) => { const L = Array.from({length:n},()=>[]); items.forEach((x,k)=>L[k%n].push(x)); return L; };
+
+/* ---- icons ---- */
+const ICON = {
+  li:`<svg viewBox="0 0 24 24" aria-label="LinkedIn"><path fill="#0A66C2" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>`,
+  fb:`<svg viewBox="0 0 24 24" aria-label="Facebook"><path fill="#0866FF" d="M9.1 23.69v-7.98H6.63v-3.67H9.1v-1.58c0-4.09 1.85-5.98 5.86-5.98.4 0 .96.04 1.47.1.38.04.76.11 1.14.2v3.32l-.65-.03-.73-.01c-.71 0-1.26.1-1.68.31-.29.14-.53.36-.68.62-.26.42-.37 1-.37 1.75v1.3h3.92l-.39 2.1-.29 1.56h-3.24v8.25C19.4 23.24 24 18.18 24 12.04 24 5.42 18.63.04 12 .04S0 5.42 0 12.04c0 5.63 3.87 10.35 9.1 11.65z"/></svg>`,
+  like:c=>`<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="${c}"/><path fill="#fff" d="M4.2 7.3h1.6v4.6H4.2zM6.6 11.9V7.3l1.9-3c.6 0 1 .5 1 1v1.4h1.9c.6 0 1 .5.9 1.1l-.6 3.2c-.1.5-.5.9-1 .9H6.6z"/></svg>`,
+  comment:`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>`,
+  share:`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M9.5 3l4 4-4 4M13.5 7H7a4 4 0 0 0-4 4v1"/></svg>`
+};
+
+/* ---- scene builders ---- */
+function eventsScene(){
+  const tiles = DATA.highlights.map(([f,city,m,t],k)=>`<figure class="rise" style="--d:${k*120}"><img src="img/${f}" alt="${t}, ${city}"><figcaption><span class="mono">${city} ${m}</span><span>${t}</span></figcaption></figure>`).join('');
+  const list = DATA.cities.map(([c,e],k)=>`<li class="rise" style="--d:${500+k*60}"><span>${c}</span><span class="mono">${e}</span></li>`).join('');
+  return `<div class="hl">${tiles}</div><ul class="cities" aria-label="Events by city">${list}</ul>`
+   + cap([[DATA.events,'events'],[DATA.eventCities,'cities','med']],'left');
+}
+function postsScene(){
+  const card = ([p,f,t,r,c,s]) => `<article class="post"><header>${ICON[p]}<span class="mono">${p==='li'?'Niteco':'Niteco Careers'}</span></header>
+    <img src="img/${f}" alt="" loading="eager"><p>${t}</p>
+    <footer><span>${ICON.like(p==='li'?'#0A66C2':'#0866FF')}<span class="mono">${fmt(r)}</span></span><span>${ICON.comment}<span class="mono">${c}</span></span><span>${ICON.share}<span class="mono">${s}</span></span></footer></article>`;
+  const L = lanesOf(DATA.feed, 2);
+  const lanes = L.map((items,k)=>{ const h = items.map(card).join(''); return `<div class="lane" style="--dur:${70+k*12}s;--off:-${k*17}s">${h}${h}</div>`; }).join('');
+  return `<div class="lanes feed" style="--n:2" aria-label="Top LinkedIn and Facebook posts">${lanes}</div>${glass}`
+   + cap([[fmt(DATA.impressions),'LinkedIn impressions'],['+'+fmt(DATA.followersGained),'LinkedIn followers','med'],[DATA.posts,'LinkedIn posts','med']]);
+}
+function articlesScene(){
+  const A = DATA.articles, per = Math.ceil(A.length/5);
+  const rows = Array.from({length:5},(_,r)=>{
+    const h = A.slice(r*per,(r+1)*per).map(([f,t,m])=>`<img src="img/articles/${f}" alt="${t.replace(/"/g,'&quot;')}" data-m="${m}">`).join('');
+    return `<div class="arow${r%2?' rev':''}" style="--d:${r*140}"><div class="track" style="--dur:${80+r*9}s">${h}${h}</div></div>`;
+  }).join('');
+  return `<div class="arows" aria-label="68 articles published on niteco.com in 2026">${rows}</div><p class="atitle mono" aria-hidden="true"></p>`
+   + cap([[A.length,'articles on niteco.com']]);
+}
+function tasksScene(){
+  const pal=['var(--rust)','var(--deep)','var(--ochre)','var(--sage)','var(--clay)','var(--ink)'];
+  let cells='', k=0;
+  DATA.tasksByCat.forEach(([c,n],ci)=>{ for(let j=0;j<n;j++,k++) cells+=`<s data-c="${ci}" style="--c:${pal[ci]};--d:${200+Math.floor(k/3)}"></s>`; });
+  const legend = DATA.tasksByCat.map(([c,n],ci)=>`<li class="mono rise" data-c="${ci}" style="--c:${pal[ci]};--d:${500+ci*60}">${c} ${n}</li>`).join('');
+  return `<div class="waffle" style="--cols:41" aria-label="922 completed tasks by category">${cells}</div><ul class="legend">${legend}</ul>`
+   + cap([[DATA.tasks,'tasks completed in Optimizely CMP'],[DATA.campaigns,'campaigns','med']]);
+}
+function awardsScene(){
+  const hero = DATA.awards.map((a,k)=>`<img src="img/${a.img}" alt="${a.t}, ${a.by}" data-k="${k}">`).join('');
+  const info = DATA.awards.map((a,k)=>`<div class="ainfo" data-k="${k}"><span class="mono">${a.by}</span><strong>${a.t}</strong>${a.who?`<span class="mono">${a.who}</span>`:''}${a.stats?`<div class="stats">${a.stats.map(([v,l])=>`<div><b>${v}</b><span class="mono">${l}</span></div>`).join('')}</div>`:''}</div>`).join('');
+  const strip = DATA.awards.map((a,k)=>`<button data-k="${k}" aria-label="${a.t}, ${a.by}"><img src="img/${a.img}" alt=""></button>`).join('');
+  return `<div class="hero">${hero}</div>${info}<div class="strip" aria-label="${DATA.awards.length} awards">${strip}</div>`;
+}
+function personScene(p){
+  const n = p.work.length < 6 ? 2 : 3;
+  const lanes = Array.from({length:n},(_,k)=>`<div class="lane${k%2?' down':''}" style="--off:-${k*11}s"></div>`).join('');
+  const camps = `<div class="list rise" style="--d:540">${p.camps.map(([c,v])=>`<span class="mono">${c} ${v}</span>`).join('')}</div>`;
+  return `<div class="lanes wall" style="--n:${n}" data-work="${p.work.join(',')}" aria-label="Work by ${p.name} in Optimizely CMP">${lanes}</div>${glass}`
+   + cap([[p.tasks,'tasks'],[p.steps,'workflow steps completed','med']]).replace(/<\/div>$/, camps+'</div>');
+}
+
+const MODES = {
+  h: [
+    ['Posts', DATA.posts, postsScene],
+    ['Articles', DATA.articles.length, articlesScene],
+    ['Events', DATA.events, eventsScene],
+    ['Awards', DATA.awards.length, awardsScene],
+    ['Tasks', DATA.tasks, tasksScene]
+  ],
+  p: DATA.people.map(p=>[p.name, p.tasks, ()=>personScene(p), `img/people/${p.name.split(' ')[0].toLowerCase()}.jpg`])
+};
+
+/* ---- build ---- */
+const R = {h:document.getElementById('rows-h'), p:document.getElementById('rows-p')};
+const scenes = {h:[], p:[]}, btns = {h:[], p:[]};
+for(const m of ['h','p']){
+  MODES[m].forEach(([label,n,build,av],i)=>{
+    const sc = document.createElement('div'); sc.className='scene'; sc.id=`scene-${m}${i}`; sc.innerHTML = build();
+    stage.appendChild(sc); scenes[m].push(sc);
+    const li = document.createElement('li');
+    li.innerHTML = `<button class="row" aria-controls="scene-${m}${i}" aria-current="false">${av?`<img class="av" src="${av}" alt="Photo of ${label}">`:''}${label}<span class="n">{${fmt(n)}}</span></button>`;
+    R[m].appendChild(li); btns[m].push(li.firstChild);
+  });
+}
+
+/* people walls: balance lanes by image height, then repeat each lane until it is at least
+   twice the stage height so the marquee never shows a gap */
+const loadImg = src => new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
+async function fillWall(w){
+  const files = w.dataset.work.split(','), lanes = [...w.querySelectorAll('.lane')], n = lanes.length;
+  const imgs = (await Promise.all(files.map(f=>loadImg(`img/cmp/${f}.jpg`)))).map((im,k)=>im&&{f:files[k],r:im.naturalHeight/im.naturalWidth}).filter(Boolean);
+  const sets = Array.from({length:n},()=>({items:[],h:0}));
+  if(imgs.length < n*3){ /* very few images: every lane gets all of them, rotated */
+    sets.forEach((s,k)=>{ s.items = imgs.slice(k).concat(imgs.slice(0,k)); s.h = s.items.reduce((a,x)=>a+x.r,0); });
+  } else {
+    [...imgs].sort((a,b)=>b.r-a.r).forEach(x=>{ const s = sets.reduce((m,c)=>c.h<m.h?c:m); s.items.push(x); s.h += x.r; });
+  }
+  const build = () => {
+    const colW = lanes[0].clientWidth || 200, gap = parseFloat(getComputedStyle(w).getPropertyValue('--g')) || 0;
+    const need = Math.max(stage.clientHeight, innerHeight) * 1.15;
+    sets.forEach((s,k)=>{
+      const setH = s.items.reduce((a,x)=>a + x.r*colW + gap, 0) || 1;
+      const reps = Math.max(1, Math.ceil(need/setH));
+      const html = s.items.map(x=>`<img src="img/cmp/${x.f}.jpg" alt="">`).join('').repeat(reps);
+      lanes[k].innerHTML = html + html;
+      lanes[k].style.setProperty('--dur', Math.round(setH*reps/16) + 's');
+    });
+  };
+  build(); w._build = build;
+}
+const walls = [...stage.querySelectorAll('.wall')];
+walls.forEach(fillWall);
+let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>walls.forEach(w=>w._build&&w._build()),200); });
+
+/* waffle legend sits under the grid */
+const waffle = stage.querySelector('.waffle'), legend = stage.querySelector('.legend');
+const placeLegend = () => { legend.style.top = (waffle.offsetTop + waffle.offsetHeight + 18) + 'px'; };
+legend.querySelectorAll('li').forEach(li=>{
+  li.onmouseenter=()=>{waffle.classList.add('focus');waffle.querySelectorAll(`s[data-c="${li.dataset.c}"]`).forEach(s=>s.classList.add('hl'));};
+  li.onmouseleave=()=>{waffle.classList.remove('focus');waffle.querySelectorAll('s.hl').forEach(s=>s.classList.remove('hl'));};
+});
+
+/* article wall: hover shows the title under the wall */
+const awall = stage.querySelector('.arows'), atitle = stage.querySelector('.atitle');
+awall.addEventListener('mouseover',e=>{ if(e.target.tagName==='IMG') atitle.textContent = `${e.target.dataset.m} 2026  ${e.target.alt}`; });
+awall.addEventListener('mouseleave',()=>atitle.textContent='');
+
+/* awards: hero cycles, strip picks */
+const aw = stage.querySelector('.hero').closest('.scene');
+let ak = -1, atimer = null, ahover = false;
+function award(k){
+  ak = k;
+  aw.querySelectorAll('.hero img').forEach(x=>x.classList.toggle('on', +x.dataset.k===k));
+  aw.querySelectorAll('.ainfo').forEach(x=>x.classList.toggle('on', +x.dataset.k===k));
+  aw.querySelectorAll('.strip button').forEach(x=>x.setAttribute('aria-current', +x.dataset.k===k));
+}
+aw.querySelectorAll('.strip button').forEach(b=>{ const go=()=>{ahover=true;award(+b.dataset.k);}; b.onmouseenter=go; b.onfocus=go; b.onclick=go; b.onmouseleave=()=>ahover=false; });
+award(+(Q.get('a') ?? 0));
+
+/* ---- navigation ---- */
+let mode = Q.get('m')==='h' ? 'h' : 'p', cur = -1, timer = null, userTook = false;
+function show(i){
+  cur = i;
+  for(const m of ['h','p']) scenes[m].forEach((s,k)=>s.classList.toggle('on', m===mode && k===i));
+  btns[mode].forEach((b,k)=>b.setAttribute('aria-current', k===i));
+  const sc = scenes[mode][i];
+  if(sc.contains(waffle)) requestAnimationFrame(placeLegend);
+  clearInterval(atimer);
+  if(sc===aw && !still) atimer = setInterval(()=>{ if(!ahover) award((ak+1)%DATA.awards.length); }, 3200);
+}
+function setMode(m, i=0){
+  mode = m;
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-pressed', b.dataset.m===m));
+  R.h.hidden = m!=='h'; R.p.hidden = m!=='p';
+  show(i);
+}
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{ userTook=false; setMode(b.dataset.m); }));
+for(const m of ['h','p']) btns[m].forEach((b,i)=>{
+  const take=()=>{ userTook=true; show(i); };
+  b.addEventListener('click',take);
+});
+addEventListener('resize',placeLegend);
+setMode(mode, Math.min(Math.max(+(Q.get('i') ?? 0),0), MODES[mode].length-1));
+</script>
+</body>
+</html>
