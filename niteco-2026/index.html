@@ -33,21 +33,29 @@ img{display:block}
 .mode:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
 /* ---------- index rows ---------- */
-.rows{display:grid;grid-template-rows:repeat(5,1fr);list-style:none;margin-top:clamp(6px,1vh,16px)}
+.rows{display:grid;grid-template-rows:repeat(var(--rows,5),1fr);list-style:none;margin-top:clamp(6px,1vh,16px)}
 .rows[hidden]{display:none}
 .rows li{border-top:1px solid rgba(42,30,23,.22);display:flex}
 .rows li:last-child{border-bottom:1px solid rgba(42,30,23,.22)}
-.row{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:flex-end;gap:.12em;
-  font-family:var(--sans);font-size:min(11.4vh,6.6vw);line-height:1;letter-spacing:-.045em;color:var(--mute);
-  transition:color .5s var(--ease),transform .6s var(--ease)}
+.row{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:flex-end;
+  font-family:var(--sans);font-size:min(11.4vh,6.6vw);line-height:1;letter-spacing:-.045em;--arm:1000ms;
+  transition:transform .6s var(--ease)}
 #rows-p .row{font-size:min(10vh,4.9vw)}
+/* hover a row: ink slowly sweeps across the name, accelerating, and the scene switches when it is full.
+   Leave early and it drains back. The label hugs the text so the sweep starts at the first letter. */
+.lbl{display:flex;gap:.12em;align-self:stretch;align-items:center;color:var(--mute);
+  background:linear-gradient(90deg,var(--ink) 0 50%,var(--mute) 50% 100%) 100% 0/200% 100% no-repeat;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  transition:background-position .35s var(--ease)}
 .row .n{font-family:var(--serif);font-size:.46em;letter-spacing:0;align-self:flex-start;margin-top:.32em}
-.row:hover,.row:focus-visible{color:#34515F}
-.row[aria-current="true"]{color:var(--ink);transform:translateX(-.18em)}
+.row[aria-current="true"] .lbl,.row.arming .lbl{background-position:0 0}
+.row.arming .lbl{transition:background-position var(--arm) cubic-bezier(.62,0,.9,.4)}
+.row[aria-current="true"]{transform:translateX(-.18em)}
 .row:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 .av{height:.62em;width:.62em;flex:none;border-radius:50%;object-fit:cover;margin-right:.22em;align-self:center;filter:grayscale(1);opacity:.5;transform:scale(.86);transition:filter .5s,opacity .5s,transform .6s var(--ease)}
 .row:hover .av{opacity:.8}
-.row[aria-current="true"] .av{filter:none;opacity:1;transform:none}
+.row[aria-current="true"] .av,.row.arming .av{filter:none;opacity:1;transform:none}
+.row.arming .av{transition-duration:var(--arm);transition-timing-function:cubic-bezier(.62,0,.9,.4)}
 
 /* ---------- scenes ---------- */
 .scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s var(--ease),visibility 0s .7s}
@@ -71,14 +79,13 @@ img{display:block}
 .glass.b{bottom:-40px;height:calc(26cqh + 40px);background:linear-gradient(0deg,rgba(241,238,231,.97) 0,rgba(241,238,231,.95) 62%,rgba(241,238,231,0));
   -webkit-mask-image:linear-gradient(0deg,#000 72%,transparent);mask-image:linear-gradient(0deg,#000 72%,transparent)}
 
-/* lanes: endless vertical marquee */
-.lanes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:var(--g);padding:0 var(--pad);--g:1.6cqw}
-.lane{display:flex;flex-direction:column;will-change:transform;animation:up var(--dur,60s) linear infinite;animation-delay:var(--off,0s)}
-.lane.down{animation-direction:reverse}
+/* lanes: endless vertical marquee, moved by JS (see "marquees"), drag to scrub */
+.lanes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:var(--g);padding:0 var(--pad);--g:1.6cqw;
+  cursor:grab;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+.lane{display:flex;flex-direction:column;will-change:transform}
 .lane>*{margin-bottom:var(--g)}
-@keyframes up{from{transform:translateY(0)}to{transform:translateY(-50%)}}
-.scene:not(.on) .lane{animation-play-state:paused}
-.lanes:hover .lane{animation-play-state:paused}
+.lanes img,.arows img{-webkit-user-drag:none;user-drag:none}
+.dragging,.dragging *{cursor:grabbing!important}
 
 /* posts feed */
 .post{background:rgba(255,255,255,.78);border:1px solid rgba(42,30,23,.12);border-radius:14px;overflow:hidden;box-shadow:0 22px 34px -26px rgba(42,30,23,.5);font-size:max(12px,1.55cqw);color:var(--ink);text-decoration:none;display:block}
@@ -96,34 +103,45 @@ img{display:block}
 /* people wall */
 .wall img{width:100%;height:auto;border-radius:6px;box-shadow:0 18px 30px -24px rgba(42,30,23,.55)}
 
-/* events: highlights grid + city list */
-.hl{position:absolute;left:var(--pad);right:var(--pad);top:8cqh;height:47cqh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1cqw}
+/* reel: one video large in the middle, two pieces of work fanned out behind it */
+.reel{position:absolute;left:var(--pad);right:var(--pad);top:6cqh;height:64cqh;display:flex;justify-content:center;align-items:center}
+.reel figure{position:absolute;border-radius:10px;overflow:hidden;background:#ddd;box-shadow:0 30px 50px -30px rgba(42,30,23,.6)}
+.reel video,.reel img{width:100%;height:100%;object-fit:cover}
+.play{height:100%;aspect-ratio:4/5;z-index:2;opacity:0;transform:translateY(24px) scale(.97)}
+.scene.on .play{animation:rise .9s var(--ease) forwards}
+.fan{height:74%;aspect-ratio:4/5;opacity:0;transition:transform 1.1s var(--ease) .25s,opacity .8s .25s}
+.fan.f0{transform:translateX(0) rotate(0)}
+.fan.f1{transform:translateX(0) rotate(0)}
+.scene.on .fan{opacity:.9}
+.scene.on .fan.f0{transform:translateX(-40%) rotate(-6deg)}
+.scene.on .fan.f1{transform:translateX(40%) rotate(6deg)}
+.snd{all:unset;cursor:pointer;position:absolute;right:.9em;bottom:.9em;padding:.55em .8em;border-radius:99px;
+  font-family:var(--mono);font-size:clamp(10px,.62vw,12px);color:#FBF6EC;background:rgba(20,14,10,.5);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.snd:hover,.snd[aria-pressed="true"]{background:rgba(20,14,10,.78)}
+.snd:focus-visible{outline:2px solid #FBF6EC;outline-offset:2px}
+
+/* events: photo bento, first event spans both rows */
+.hl{position:absolute;left:var(--pad);right:var(--pad);top:6cqh;height:68cqh;display:grid;grid-template-columns:1.35fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:1cqw}
+.hl figure:first-child{grid-row:span 2}
+.hl figure:first-child figcaption span:last-child{font-size:min(6cqh,7cqw)}
 .hl figure{position:relative;overflow:hidden;border-radius:4px;background:#ddd}
 .hl img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
 .hl figure:hover img{transform:scale(1.05)}
 .hl figcaption{position:absolute;left:0;right:0;bottom:0;padding:3em .9em .8em;background:linear-gradient(transparent,rgba(20,14,10,.84));color:#FBF6EC;display:flex;flex-direction:column;gap:.25em}
 .hl figcaption .mono{color:#FBF6EC}
 .hl figcaption span:last-child{font-family:var(--serif);font-size:min(4.2cqh,5cqw);line-height:1}
-.cities{position:absolute;left:43%;right:var(--pad);top:59cqh;bottom:clamp(18px,3vh,40px);list-style:none;display:flex;flex-direction:column;justify-content:flex-end;gap:.5em}
-.cities li{display:grid;grid-template-columns:6.6em 1fr;gap:.8em;align-items:baseline;border-top:1px solid rgba(42,30,23,.18);padding-top:.4em}
-.cities li>span:first-child{font-size:max(13px,1.75cqw);letter-spacing:-.02em}
-.cities .mono{color:var(--soft);font-size:clamp(10px,.62vw,12px);line-height:1.45}
-.cap.left{right:60%}
 
 /* articles: thumbnail wall */
 .arows{position:absolute;left:0;right:0;top:4cqh;height:68cqh;display:grid;grid-template-rows:repeat(5,1fr);gap:1.4cqh;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.arows{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .arow{min-height:0;overflow:visible;opacity:0}
 .scene.on .arow{animation:rise .8s var(--ease) forwards;animation-delay:calc(var(--d)*1ms)}
-.track{display:flex;height:100%;width:max-content;animation:side var(--dur,90s) linear infinite}
-.arow.rev .track{animation-direction:reverse}
+.track{display:flex;height:100%;width:max-content;will-change:transform}
 .track img{height:100%;width:auto;aspect-ratio:2/1;object-fit:cover;border-radius:4px;margin-right:1.4cqh;transition:transform .35s var(--ease),box-shadow .35s}
 .track img:hover{transform:scale(1.06);box-shadow:0 16px 30px -14px rgba(42,30,23,.55)}
-.arow:hover .track{animation-play-state:paused}
-.scene:not(.on) .track{animation-play-state:paused}
-@keyframes side{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .atitle{position:absolute;left:var(--pad);right:var(--pad);top:74cqh;color:var(--soft);min-height:1.4em}
-.still .track{animation:none!important}
 
 /* tasks: waffle */
 .waffle{position:absolute;left:var(--pad);right:var(--pad);top:13cqh;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:max(2px,.35cqw)}
@@ -146,7 +164,7 @@ img{display:block}
 .stats{display:flex;gap:clamp(14px,3cqw,40px);margin-top:.4em}
 .stats div{display:flex;flex-direction:column;gap:.2em}
 .stats b{font-family:var(--serif);font-size:min(5cqh,6cqw);line-height:.9}
-.strip{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(18px,3vh,40px);display:grid;grid-template-columns:repeat(8,1fr);gap:.8cqw}
+.strip{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(18px,3vh,40px);display:grid;grid-template-columns:repeat(var(--n,8),1fr);gap:.8cqw}
 .strip button{all:unset;cursor:pointer;height:min(9cqh,11cqw);border-radius:3px;overflow:hidden;opacity:.55;transition:opacity .3s,transform .3s;outline-offset:3px}
 .strip button img{width:100%;height:100%;object-fit:cover}
 .strip button[aria-current="true"]{opacity:1;outline:2px solid var(--ink)}
@@ -154,7 +172,6 @@ img{display:block}
 
 /* still frame for screenshots */
 .still *,.still *::before{animation-duration:1ms!important;animation-delay:0ms!important;transition:none!important}
-.still .lane{animation:none!important}
 
 /* ---------- portrait poster + tablets ---------- */
 @media (max-aspect-ratio:9/10){
@@ -163,9 +180,7 @@ img{display:block}
   #rows-p .row{font-size:min(5.6vh,7.6vw)}
   .index{border-left:0;border-top:1px solid rgba(42,30,23,.16)}
   .feed{padding:0 16cqw}
-  .hl{height:41cqh}
-  .cities{top:52cqh;gap:.3em}
-  .cities li{padding-top:.3em}
+  .hl{height:62cqh}
 }
 /* ---------- phones: stacked, scroll allowed ---------- */
 @media (max-width:640px){
@@ -176,13 +191,12 @@ img{display:block}
   .row,#rows-p .row{font-size:10vw;padding:.14em 0}
   .rows li{min-height:15vw}
   .feed{padding:0 var(--pad)}
-  .hl{height:34cqh}
-  .cities{left:var(--pad);top:44cqh;bottom:auto;justify-content:flex-start;gap:.3em}
-  .cap.left{right:var(--pad)}
+  .hl{height:62cqh;grid-template-columns:1fr 1fr;grid-template-rows:1.4fr 1fr 1fr}
+  .hl figure:first-child{grid-row:auto;grid-column:span 2}
+  .lanes{touch-action:auto;cursor:auto} /* let the page scroll; vertical lanes just drift on phones */
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}
-  .lane,.track{animation:none!important}
 }
 </style>
 </head>
@@ -208,22 +222,13 @@ const DATA = {
   tasksByCat: [["Events",253],["Social",242],["Content",127],["Brand and sales",127],["Campaigns",126],["Website",47]],
   /* events.json (confirmed only) + internal-events.json */
   events: 15, eventCities: 8,
+  /* [photo, city, month, event]: confirmed events in events.json / internal-events.json that have a photo */
   highlights: [
     ["events/opticon-ny.jpg","New York","Sep","Opticon New York"],
     ["events/opticon-london.jpg","London","Oct","Opticon London"],
     ["post-08.jpg","Sydney","Aug","Digital Summit"],
+    ["post-09.jpg","Amsterdam","Jan","GTM Bootcamp"],
     ["events/muine.jpg","Mui Ne","Dec","16th Anniversary"]
-  ],
-  cities: [
-    ["London","Partner Kickoff, Cloudflare Connect, Opal AI Masterclass, Opticon London"],
-    ["Sydney","Partner Kickoff, Digital Summit"],
-    ["Stockholm","Partner Kickoff, Partner Close-Up"],
-    ["New York","Opticon New York"],
-    ["Chicago","Partner Kickoff"],
-    ["Amsterdam","GTM Bootcamp"],
-    ["Copenhagen","Hackathon and Dev Meetup"],
-    ["Melbourne","AI-ccelerate Opal Workshop"],
-    ["Internal","Sales & Management Conference, 16th Anniversary in Mui Ne"]
   ],
   /* linkedin.json top_posts + facebook.json posts: [platform, file, title, reactions, comments, shares] */
   feed: [
@@ -246,14 +251,13 @@ const DATA = {
   ],
   /* articles-2026.json, oldest first: [file, title, month] */
   articles: [["a68.jpg","Niteco Is Appointed By JOST World To Migrate Its Websites To Optimizely","Feb"],["a67.jpg","Our take on the Optimizely Partner Kickoff 2026 in Stockholm: CMS 13 and AI take center stage","Feb"],["a66.jpg","5 Insider Secrets from Optimizely’s 2026 Roadmap You Need to Know Now","Mar"],["a65.jpg","Niteco named Optimizely AI Innovator of the Year for APJ at 2026 Partner Kickoff","Mar"],["a64.jpg","Niteco named Optimizely’s preferred Mark AI Partner for APJ","Mar"],["a63.jpg","Five real-world AI workflows to be unveiled at exclusive Sydney event","Mar"],["a62.jpg","Niteco to lead AI Maturity Assessment session at Mark Workshop in Sydney ","Mar"],["a61.jpg","SEO, AEO, GEO: Your Customers Are Already Asking AI. Is Your Brand Answering?","Apr"],["a60.jpg","Highlights from Cloudflare Connect in London 2026","Apr"],["a59.jpg","Top Sitecore Competitors & Alternatives to Consider in 2026","May"],["a58.jpg","Six Compelling Reasons to Upgrade to Optimizely CMS 13","May"],["a57.jpg","Optimizely Remote MCP Server: What AI Can (and Can't) Do With Your Experiments","May"],["a56.jpg","Microsoft removed a .NET serialization vulnerability - legacy systems still at risk","May"],["a55.jpg","Comparison: Why you should ditch Sitecore and choose Optimizely for your website","May"],["a54.jpg","Is your enterprise CMS AI-ready?","May"],["a53.jpg","The upgrade machine: how we fixed the Optimizely upgrade problem","May"],["a52.jpg","From websites to agents. Five takeaways from the Optimizely Partner Close-Up in Stockholm ","May"],["a51.jpg","What is website replatforming? Enterprise guide to platform migration","Jun"],["a50.jpg","The search landscape just shifted: Navigating the new era of AEO and GEO with Optimizely and Conductor ","Jun"],["a49.jpg","Scott Reed steps into Optimizely Principal Architect role, strengthening Niteco’s Optimizely capabilities","Jun"],["a48.jpg","What is a Digital Experience Platform (DXP)? A complete guide for enterprise leaders","Jun"],["a47.jpg","How to choose a digital experience platform (DXP): A practical enterprise selection framework ","Jun"],["a46.jpg","Highlights from the Optimizely Agentic partner enablement workshop: Advancing enterprise AI with Optimizely Agentic Mark.","Jun"],["a45.jpg","Types of CMS explained: Traditional, headless, hybrid & composable compared","Jun"],["a44.jpg","How to evaluate a CMS replatform partner ","Jun"],["a43.jpg","Enterprise replatform change management: What your content team actually needs to know","Jul"],["a42.jpg","Niteco joins Optimizely Digital Summit 2026 as a Gold Sponsor","Jul"],["a41.jpg","Your AI problem isn't the model: The missing link in AI ROI","Aug"],["a40.jpg","We’re named Innovative Agency of the Year 2026 at the Global Agency Awards","Aug"],["a39.jpg","The Optimizely Platform in 2026 - An Overview","Aug"],["a38.jpg","How to measure DXP ROI beyond “we launched on time”","Aug"],["a37.jpg","What does CMS end of life mean, and what should you do about it?","Aug"],["a36.jpg","CMS End of Support in 2026: Is Your Business Ready?","Aug"],["a35.jpg","Sitecore vs WordPress: When to choose a DXP over an Open-source CMS ","Aug"],["a34.jpg","Niteco joins Camp Opticon 2026 in New York and London ","Aug"],["a33.jpg","How to build a CMS replatform business case","Aug"],["a32.jpg","DXP personalization strategy: Why most enterprise rollouts underdeliver - and how to fix it ","Aug"],["a31.jpg","Your CMS end of life plan: A decision framework for enterprise teams ","Sep"],["a30.jpg","What is omnichannel content delivery? How AI-first DXP power omnichannel experience ","Sep"],["a29.jpg","How to convert your development from Expo to React-Native the right way","Sep"],["a28.jpg","Niteco becomes home to the world's largest team of Optimizely MVPs","Sep"],["a27.jpg","Niteco and Optimizely to host an exclusive Mark AI Masterclass in London","Sep"],["a26.jpg","Why enterprise CMS migrations fail: The 7 root causes we see repeatedly (and how to prevent them)","Sep"],["a25.jpg","Niteco is heading to Camp Opticon London as the Gold Sponsor","Sep"],["a24.jpg","The Content Migration Playbook: How to move a large-scale CMS without losing rankings","Oct"],["a23.jpg","We're named Innovative Agency of the Year 2026 by the European Agency Award","Oct"],["a22.jpg","Supercharging Optimizely DXP troubleshooting with Azure Copilot Observability Agent","Oct"],["a21.jpg","A simpler way to get answers from Optimizely Data Platform","Oct"],["a20.jpg","Opticon London 2026: Growth, Agents and the Courage to Be Human","Oct"],["a19.jpg","We put AI on trial at Optimizely’s Opticon London. Here's the verdict","Oct"],["a18.jpg","Optimizely CMS 13: A connectivity shift, not another re-platform","Oct"],["a17.jpg","Replacing Optimizely Find with OpenSearch on CMS 13","Oct"],["a16.jpg","How to compare and choose an Optimizely implementation partner","Nov"],["a15.jpg","Paying for brains you don't need: what Optimizely's Mark-Bench means for your AI budget","Nov"],["a14.jpg","Optimizely and .NET 8 end of support: 12 questions answered in plain English","Nov"],["a13.jpg","Niteco ranks #1 globally for Optimizely certifications, bringing clients the deepest platform expertise in the market","Nov"],["a12.jpg","The Optimizely Agent Platform (Mark) desktop app: what the November 2026 release means for enterprises ","Nov"],["a11.jpg","Niteco is a Cloudflare PowerUP Partner: faster, safer digital platforms with one accountable team","Nov"],["a10.jpg","Performance Now 2026: The web is getting faster - if you let it.","Nov"],["a09.jpg","ImageVault end of support: how Niteco's asset migration machine moves you to Optimizely","Nov"],["a08.jpg","Cloudflare Orange-to-Orange for Optimizely DXP: How Niteco Sets It Up","Dec"],["a07.jpg","Optimizely CMS 13 readiness guide: a CMS 12 to 13 checklist","Dec"],["a06.jpg","8 signs it's time to switch Optimizely agencies","Dec"],["a05.jpg","Best Optimizely case studies for multi-country, multi-language websites","Dec"],["a04.jpg","How to audit an Optimizely implementation before moving to a new partner","Dec"],["a03.jpg","Best CRO case studies from Optimizely websites","Dec"],["a02.jpg","What an Optimizely transition plan should include when you switch agencies","Dec"],["a01.jpg","Best Optimizely Commerce case studies","Dec"]],
-  /* awards.json */
+  /* awards.json (Opal Hackathon 2nd place left off the page at Dean's request) */
   awards: [
     {img:"awards/rising-star-tue-linh.jpg", t:"Rising Star", by:"Niteco internal awards", who:"Elias Nguyen (Nguyen Tue Linh), Multimedia Designer"},
     {img:"awards/ownership-excellence-electrolux.jpg", t:"Ownership Excellence Award", by:"Niteco 16th Project Awards", who:"Electrolux APAC EDM team",
       stats:[["+56%","welcome-email revenue"],["+26%","email-credited sales"],["16%","fewer emails sent"],["78%","of email sales automated"]]},
-    {img:"awards/uk-business-tech.jpg", t:"Digital Agency of the Year", by:"UK Business Tech Awards 2026"},
     {img:"awards/gptw-sea-tech.jpg", t:"Top 10 Best Workplaces in Technology", by:"Great Place To Work, Southeast Asia 2026"},
-    {img:"awards/opal-hackathon-2nd.jpg", t:"2nd place, Opal Hackathon", by:"Optimizely, Copenhagen"},
+    {img:"awards/uk-business-tech.jpg", t:"Digital Agency of the Year", by:"UK Business Tech Awards 2026"},
     {img:"awards/global-agency.jpg", t:"Innovative Agency of the Year", by:"Global Agency Awards 2026"},
     {img:"awards/european-agency.jpg", t:"Innovative Agency of the Year", by:"European Agency Awards 2026"},
     {img:"awards/ai-innovator-apj.jpg", t:"AI Innovator Partner of the Year, APJ", by:"Optimizely Partner Kickoff 2026"}
@@ -261,15 +265,15 @@ const DATA = {
   /* people.json: Optimizely CMP, tasks created in 2026 */
   people: [
     {name:"Trang Le", tasks:287, steps:515, camps:[["B2B social plan",77],["Case studies",18],["Digital Summit AU",18]],
-      work:["trang-2390","trang-2361","trang-2388","trang-2358","trang-2387","trang-2357","trang-2386","trang-2355","trang-2356","trang-2354","trang-2395","trang-2350"]},
+      work:["trang-2361","trang-2358","trang-2357","trang-2355","trang-2319","trang-2259","trang-2239","trang-2205","trang-2035","trang-2030","trang-1734","trang-1718","trang-1698","trang-1696","trang-1627","trang-1372","trang-1371","trang-1369","trang-1321","trang-1309"]},
     {name:"Hannah Nguyen", tasks:177, steps:520, camps:[["EB social plan and events",49],["Best Workplaces 2026",22],["16th Anniversary",11]],
       work:["hannah-2314","hannah-2406","hannah-2307","hannah-2335","hannah-2304","hannah-2343","hannah-2328","hannah-2394","hannah-2340","hannah-2339","hannah-2341","hannah-2313"]},
     {name:"Elias Nguyen", tasks:286, steps:339, camps:[["B2B social plan",35],["Sales support",20],["Opticon London",16]],
-      work:["elias-2352","elias-2346","elias-2384","elias-2329","elias-2395","elias-2390","elias-2388","elias-2387","elias-2386","elias-2356","elias-2354","elias-2350"]},
+      work:["elias-2395","elias-2390","elias-2388","elias-2386","elias-2384","elias-2356","elias-2354","elias-2346","elias-2296","elias-2274","elias-2217","elias-2206","elias-2072","elias-2039","elias-2038","elias-2017","elias-1980","elias-1979","elias-1973","elias-1967","elias-1945","elias-1932"]},
     {name:"Liam Do", tasks:13, steps:14, camps:[["Videos",8],["B2B social plan",4]],
-      work:["liam-1963","liam-2283"]},
-    {name:"Van Nguyen", tasks:93, steps:164, camps:[["Sales support",9],["Update pages content",7],["UK Optimizely Upgrade",7]],
-      work:["van-1696","van-1534","van-1851","van-1627","van-958","van-1694","van-1613","van-588","van-1486","van-519"]}
+      work:["liam-1963","liam-2283"],
+      /* videos he edited: LinkedIn urn:li:activity:7539241220678725632 */
+      reel:[{src:"video/li-7539241220678725632.mp4", poster:"video/li-7539241220678725632.jpg", t:"Niteco LinkedIn video on enterprise AI adoption"}]}
   ]
 };
 const fmt = n => n.toLocaleString('en-US');
@@ -295,9 +299,8 @@ const ICON = {
 /* ---- scene builders ---- */
 function eventsScene(){
   const tiles = DATA.highlights.map(([f,city,m,t],k)=>`<figure class="rise" style="--d:${k*120}"><img src="img/${f}" alt="${t}, ${city}"><figcaption><span class="mono">${city} ${m}</span><span>${t}</span></figcaption></figure>`).join('');
-  const list = DATA.cities.map(([c,e],k)=>`<li class="rise" style="--d:${500+k*60}"><span>${c}</span><span class="mono">${e}</span></li>`).join('');
-  return `<div class="hl">${tiles}</div><ul class="cities" aria-label="Events by city">${list}</ul>`
-   + cap([[DATA.events,'events'],[DATA.eventCities,'cities','med']],'left');
+  return `<div class="hl">${tiles}</div>`
+   + cap([[DATA.events,'events'],[DATA.eventCities,'cities','med']]);
 }
 function postsScene(){
   const card = ([p,f,t,r,c,s]) => `<article class="post"><header>${ICON[p]}<span class="mono">${p==='li'?'Niteco':'Niteco Careers'}</span></header>
@@ -329,9 +332,23 @@ function awardsScene(){
   const hero = DATA.awards.map((a,k)=>`<img src="img/${a.img}" alt="${a.t}, ${a.by}" data-k="${k}">`).join('');
   const info = DATA.awards.map((a,k)=>`<div class="ainfo" data-k="${k}"><span class="mono">${a.by}</span><strong>${a.t}</strong>${a.who?`<span class="mono">${a.who}</span>`:''}${a.stats?`<div class="stats">${a.stats.map(([v,l])=>`<div><b>${v}</b><span class="mono">${l}</span></div>`).join('')}</div>`:''}</div>`).join('');
   const strip = DATA.awards.map((a,k)=>`<button data-k="${k}" aria-label="${a.t}, ${a.by}"><img src="img/${a.img}" alt=""></button>`).join('');
-  return `<div class="hero">${hero}</div>${info}<div class="strip" aria-label="${DATA.awards.length} awards">${strip}</div>`;
+  return `<div class="hero">${hero}</div>${info}<div class="strip" style="--n:${DATA.awards.length}" aria-label="${DATA.awards.length} awards">${strip}</div>`;
+}
+/* video reel (Liam): the newest video plays large in the middle, his other work fans out behind it */
+function reelScene(p){
+  const [main, ...more] = p.reel;
+  const side = more.map(v=>({v})).concat(p.work.map(f=>({img:`img/cmp/${f}.jpg`}))).slice(0,2);
+  const card = (x,k) => x.v
+    ? `<figure class="fan f${k}"><video muted loop playsinline preload="none" data-src="${x.v.src}" data-poster="${x.v.poster}"></video></figure>`
+    : `<figure class="fan f${k}"><img src="${x.img}" alt=""></figure>`;
+  const camps = `<div class="list rise" style="--d:540">${p.camps.map(([c,v])=>`<span class="mono">${c} ${v}</span>`).join('')}</div>`;
+  return `<div class="reel" aria-label="Videos by ${p.name}">${side.map(card).join('')}
+      <figure class="play"><video muted loop playsinline preload="none" data-src="${main.src}" data-poster="${main.poster}" aria-label="${main.t}"></video>
+        <button class="snd mono" aria-pressed="false">Sound on</button></figure></div>`
+   + cap([[p.tasks,'tasks'],[p.steps,'workflow steps completed','med']]).replace(/<\/div>$/, camps+'</div>');
 }
 function personScene(p){
+  if(p.reel) return reelScene(p);
   const n = p.work.length < 6 ? 2 : 3;
   const lanes = Array.from({length:n},(_,k)=>`<div class="lane${k%2?' down':''}" style="--off:-${k*11}s"></div>`).join('');
   const camps = `<div class="list rise" style="--d:540">${p.camps.map(([c,v])=>`<span class="mono">${c} ${v}</span>`).join('')}</div>`;
@@ -353,12 +370,15 @@ const MODES = {
 /* ---- build ---- */
 const R = {h:document.getElementById('rows-h'), p:document.getElementById('rows-p')};
 const scenes = {h:[], p:[]}, btns = {h:[], p:[]};
+/* scene images start as data-src and load when their scene is first shown (or in the background after page load) */
+const lazy = html => html.replace(/<img([^>]*?)\ssrc=/g, '<img$1 data-src=');
 for(const m of ['h','p']){
+  R[m].style.setProperty('--rows', MODES[m].length);
   MODES[m].forEach(([label,n,build,av],i)=>{
-    const sc = document.createElement('div'); sc.className='scene'; sc.id=`scene-${m}${i}`; sc.innerHTML = build();
+    const sc = document.createElement('div'); sc.className='scene'; sc.id=`scene-${m}${i}`; sc.innerHTML = lazy(build());
     stage.appendChild(sc); scenes[m].push(sc);
     const li = document.createElement('li');
-    li.innerHTML = `<button class="row" aria-controls="scene-${m}${i}" aria-current="false">${av?`<img class="av" src="${av}" alt="Photo of ${label}">`:''}${label}<span class="n">{${fmt(n)}}</span></button>`;
+    li.innerHTML = `<button class="row" aria-controls="scene-${m}${i}" aria-current="false">${av?`<img class="av" src="${av}" alt="Photo of ${label}">`:''}<span class="lbl">${label}<span class="n">{${fmt(n)}}</span></span></button>`;
     R[m].appendChild(li); btns[m].push(li.firstChild);
   });
 }
@@ -389,7 +409,12 @@ async function fillWall(w){
   build(); w._build = build;
 }
 const walls = [...stage.querySelectorAll('.wall')];
-walls.forEach(fillWall);
+function hydrate(sc){
+  if(sc._h) return; sc._h = true;
+  sc.querySelectorAll('img[data-src]').forEach(i=>{ i.src = i.dataset.src; i.removeAttribute('data-src'); });
+  sc.querySelectorAll('video[data-src]').forEach(v=>{ v.poster = v.dataset.poster; v.src = v.dataset.src; v.preload = 'auto'; v.removeAttribute('data-src'); });
+  const w = sc.querySelector('.wall'); if(w) fillWall(w);
+}
 let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>walls.forEach(w=>w._build&&w._build()),200); });
 
 /* waffle legend sits under the grid */
@@ -417,13 +442,82 @@ function award(k){
 aw.querySelectorAll('.strip button').forEach(b=>{ const go=()=>{ahover=true;award(+b.dataset.k);}; b.onmouseenter=go; b.onfocus=go; b.onclick=go; b.onmouseleave=()=>ahover=false; });
 award(+(Q.get('a') ?? 0));
 
+/* reel: sound toggle */
+stage.querySelectorAll('.snd').forEach(b=>b.addEventListener('click',()=>{
+  const v = b.parentNode.querySelector('video'), on = v.muted;
+  v.muted = !on; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Sound off' : 'Sound on';
+  if(on) v.play().catch(()=>{});
+}));
+
+/* ---- marquees: lanes drift up/down, article rows drift sideways; never pause on hover, drag to scrub and fling ---- */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width:640px)');
+const MQ = [];
+function marquee(el, axis, dir){
+  const m = {el, axis, dir, pos:0, half:1, dur:60, fling:0, drag:null, scene:el.closest('.scene')};
+  const measure = () => {
+    m.half = (axis==='y' ? el.offsetHeight : el.offsetWidth) / 2 || 1;   /* content is doubled: loop every half */
+    m.dur = parseFloat(el.style.getPropertyValue('--dur')) || 60;       /* seconds per loop */
+  };
+  measure(); new ResizeObserver(measure).observe(el);
+  const off = Math.abs(parseFloat(el.style.getPropertyValue('--off')) || 0);
+  m.pos = -(off / m.dur % 1) * m.half;
+  MQ.push(m);
+}
+stage.querySelectorAll('.lane').forEach(el=>marquee(el, 'y', el.classList.contains('down') ? 1 : -1));
+stage.querySelectorAll('.arow').forEach(r=>marquee(r.querySelector('.track'), 'x', r.classList.contains('rev') ? 1 : -1));
+let last = performance.now();
+function tick(t){
+  const dt = Math.min(.05, (t-last)/1000); last = t;
+  for(const m of MQ){
+    if(!m.scene.classList.contains('on')) continue;
+    if(!m.drag){
+      m.pos += (calm ? 0 : m.dir * m.half / m.dur * dt) + m.fling * dt;
+      m.fling *= Math.pow(.03, dt); if(Math.abs(m.fling) < 2) m.fling = 0;
+    }
+    m.pos = ((m.pos % m.half) - m.half) % m.half;
+    m.el.style.transform = m.axis==='y' ? `translate3d(0,${m.pos}px,0)` : `translate3d(${m.pos}px,0,0)`;
+  }
+  requestAnimationFrame(tick);
+}
+if(!still) requestAnimationFrame(tick);
+function draggable(box, sel, axis){
+  box.addEventListener('pointerdown', e=>{
+    if(e.button !== 0) return;
+    if(axis==='y' && e.pointerType==='touch' && phone.matches) return;
+    const el = e.target.closest(sel), m = el && MQ.find(x=>x.el===el || x.el.parentNode===el);
+    if(!m) return;
+    e.preventDefault();
+    const at = ev => axis==='y' ? ev.clientY : ev.clientX;
+    m.drag = {p:at(e), t:e.timeStamp, v:0}; m.fling = 0;
+    box.setPointerCapture(e.pointerId); box.classList.add('dragging');
+    const move = ev => {
+      const p = at(ev), d = p - m.drag.p, dt = Math.max(8, ev.timeStamp - m.drag.t);
+      m.pos += d; m.drag.v = .75 * (d / dt * 1000) + .25 * m.drag.v; m.drag.p = p; m.drag.t = ev.timeStamp;
+    };
+    const up = ev => {
+      m.fling = ev.timeStamp - m.drag.t > 90 ? 0 : Math.max(-2500, Math.min(2500, m.drag.v));
+      m.drag = null; box.classList.remove('dragging');
+      box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up);
+    };
+    box.addEventListener('pointermove', move); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  });
+}
+stage.querySelectorAll('.lanes').forEach(b=>draggable(b, '.lane', 'y'));
+stage.querySelectorAll('.arows').forEach(b=>draggable(b, '.arow', 'x'));
+
 /* ---- navigation ---- */
 let mode = Q.get('m')==='h' ? 'h' : 'p', cur = -1, timer = null, userTook = false;
 function show(i){
   cur = i;
+  hydrate(scenes[mode][i]);
   for(const m of ['h','p']) scenes[m].forEach((s,k)=>s.classList.toggle('on', m===mode && k===i));
   btns[mode].forEach((b,k)=>b.setAttribute('aria-current', k===i));
   const sc = scenes[mode][i];
+  /* only the visible scene's videos play; leaving a scene also turns its sound off */
+  stage.querySelectorAll('video').forEach(v=>{
+    if(sc.contains(v) && !still) v.play().catch(()=>{});
+    else if(!v.paused){ v.pause(); v.muted = true; const s = v.parentNode.querySelector('.snd'); if(s){ s.setAttribute('aria-pressed', false); s.textContent = 'Sound on'; } }
+  });
   if(sc.contains(waffle)) requestAnimationFrame(placeLegend);
   clearInterval(atimer);
   if(sc===aw && !still) atimer = setInterval(()=>{ if(!ahover) award((ak+1)%DATA.awards.length); }, 3200);
@@ -436,11 +530,24 @@ function setMode(m, i=0){
 }
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{ userTook=false; setMode(b.dataset.m); }));
 for(const m of ['h','p']) btns[m].forEach((b,i)=>{
-  const take=()=>{ userTook=true; show(i); };
-  b.addEventListener('click',take);
+  let arm = null;
+  const disarm = () => { clearTimeout(arm); arm = null; b.classList.remove('arming'); };
+  const take = () => { disarm(); userTook = true; show(i); };
+  b.addEventListener('click', take);
+  /* hover: the row fills up over --arm, then its scene opens; leave before it is full and nothing changes */
+  b.addEventListener('mouseenter', ()=>{
+    if(cur===i && mode===m) return;
+    disarm(); void b.offsetWidth; b.classList.add('arming');
+    arm = setTimeout(take, parseFloat(getComputedStyle(b).getPropertyValue('--arm')) || 1000);
+  });
+  b.addEventListener('mouseleave', disarm);
 });
 addEventListener('resize',placeLegend);
 setMode(mode, Math.min(Math.max(+(Q.get('i') ?? 0),0), MODES[mode].length-1));
+/* warm the other scenes one by one once the first view has loaded (all at once for screenshot renders) */
+const queue = [...scenes[mode], ...scenes[mode==='h'?'p':'h']];
+if(still) queue.forEach(hydrate);
+else addEventListener('load', ()=>{ let k = 0; const next = () => { if(k < queue.length){ hydrate(queue[k++]); setTimeout(next, 350); } }; setTimeout(next, 600); });
 </script>
 </body>
 </html>
