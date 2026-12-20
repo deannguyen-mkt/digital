@@ -15,7 +15,7 @@ Niteco is Optimizely's largest global partner. I support Niteco's UK marketing t
 
 - AI search content: articles written to rank on Google and get cited in AI answers, including guides for teams moving from Kentico or Sitecore to Optimizely.
 - AI agents in Optimizely Agent Platform for team jobs: competitor benchmarking, video storyboarding, blog production and new-hire onboarding.
-- niteco.com redesign: messaging, structure and design.
+- niteco.com: website management, plus an AEO and GEO project to get the site found in AI search.
 - Opticon 2026: "Human First AI" booth presence in Sydney, New York and London (lines, talk tracks, merch).
 - Motion graphics: short animated explainers from message and script to final cut.
 - Outbound with Apollo sequences for the UK market.
